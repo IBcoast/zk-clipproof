@@ -26,6 +26,8 @@ ZK ClipProof fixes the trust gap with a zero-knowledge proof:
 
 Built for **Stellar Hacks: Full Orbit** (deadline Dec 29, 2026). Testnet only.
 
+**Live demo:** https://zk-clipproof.onrender.com (free tier — first load after idle can take ~50s to wake)
+
 ## Judge quickstart (60 seconds)
 
 ```bash
