@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ClipPay Orbit — clipper payouts on Stellar</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<header><h1>🎬 ClipPay Orbit</h1><p>Brands fund clipping campaigns. An agent checks every clip against the rules and pays clippers on <b>Stellar testnet</b> — with an auditable receipt for every payout.</p>
+<p class="note">Demo data: metrics are submitted by the clipper, not pulled live from TikTok. Testnet XLM only, no real funds.</p></header>
+
+<main>
+<section><h2>1 · Campaign</h2><select id="campaign"></select><div id="rules" class="card"></div>
+<div id="accounts" class="card muted">Loading testnet accounts…</div></section>
+
+<section><h2>2 · Submit a clip</h2>
+<label>Clip URL <input id="clipUrl" value="https://www.tiktok.com/@clipvault5029/video/7000000000000000001"></label>
+<label>Caption <input id="caption" value="She can fly… #CloudGirl @vivakidsfilms"></label>
+<div class="grid">
+<label>Views <input id="views" type="number" value="992"></label>
+<label>Likes <input id="likes" type="number" value="60"></label>
+<label>US views % <input id="us" type="number" value="55"></label>
+<label>Posted (minutes ago) <input id="postedAgo" type="number" value="20"></label>
+<label>Submitted (minutes after posting) <input id="submitAfter" type="number" value="10"></label>
+</div>
+<div class="row">
+<button id="evaluate">Evaluate clip</button>
+<button class="ghost" data-preset="reject">Try a rejection</button>
+<button class="ghost" data-preset="flag">Try an anomaly flag</button>
+<button class="ghost" data-preset="big">Try a capped payout</button>
+</div></section>
+
+<section><h2>3 · Agent decision</h2><div id="decision" class="card muted">No evaluation yet.</div>
+<button id="pay" disabled>Pay clipper on Stellar testnet</button></section>
+
+<section><h2>4 · Receipt</h2><div id="receipt" class="card muted">Payout receipt will appear here.</div></section>
+</main>
+<script src="app.js"></script></body></html>
