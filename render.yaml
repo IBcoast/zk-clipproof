@@ -1,0 +1,14 @@
+# Deployment readiness for a public judge demo (Render free web service).
+# Not deployed yet — creating the service is a separate, approved step.
+# The server binds process.env.PORT, generates throwaway testnet accounts on
+# first use, and needs no secrets or database.
+services:
+  - type: web
+    name: zk-clipproof
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: NODE_VERSION
+        value: "24"

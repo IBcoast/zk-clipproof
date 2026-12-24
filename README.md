@@ -1,80 +1,126 @@
-# ClipPay Orbit 🎬
+# ZK ClipProof 🎬🔐
 
-**A creator/clipper campaign payout agent on Stellar.** Brands set clipping-campaign
-rules (pay per 1,000 views, minimum views, max payout, required US-view share,
-required hashtags/mention, submission window). A clipper submits a clip URL and
-its metrics. The agent checks every gate, flags anomalies, and — if approved —
-pays the clipper through a **Stellar claimable balance** with the evidence hash
-bound into the transaction memo, producing an auditable on-chain receipt.
+**Prove your clip earned it. Reveal nothing else. Get paid on Stellar.**
+
+Clipping campaigns pay creators per 1,000 views — one live campaign we
+participate in had 186 approved clips, 12.9M views and over $10,000 paid out
+of a $27,333 budget (checked 2026-12-24). But today a clipper must hand the
+brand their exact analytics and handle, then wait days in an opaque manual
+review queue (our own three submitted clips sat pending with $0 earnings),
+while brands have no cryptographic guarantee that a payout matched the rules
+or that the same clip wasn't claimed twice.
+
+ZK ClipProof fixes the trust gap with a zero-knowledge proof:
+
+- The **clipper** privately proves, with a Groth16 proof (BN254, Circom):
+  *views ≥ campaign minimum*, *US-view share ≥ required %*, and *payout is
+  exactly `floor(views × rate / 1000)`, capped at the campaign max* —
+  without revealing exact views, US share, or handle.
+- The proof carries an **anti-replay nullifier**
+  `Poseidon(secret, campaignId, clipHash)`, so the same clip can never be
+  claimed twice, yet claims stay unlinkable to the clipper's identity.
+- The **brand** sees only **PASS/FAIL + payout + nullifier**, verifies the
+  proof against its published campaign parameters, and pays through a
+  **Stellar claimable balance** with the evidence hash bound in the
+  transaction memo — an auditable on-chain receipt.
 
 Built for **Stellar Hacks: Full Orbit** (deadline Dec 29, 2026). Testnet only.
 
-## Who it's for
-
-Clipping campaigns (brands paying clippers per 1,000 views) run today on
-spreadsheets, manual review, and opaque payout queues. Clippers can't verify
-why they were rejected or when they'll be paid; brands can't prove a payout
-matched the rules. ClipPay makes the decision deterministic and the payment
-verifiable: same inputs → same decision, every payout traceable to its evidence.
-
-## Run it (one command)
+## Judge quickstart (60 seconds)
 
 ```bash
 npm install && npm start
 # → http://localhost:4173
 ```
 
-Then, in under two minutes: pick a campaign → **Evaluate clip** (try the
-rejection / anomaly / capped-payout presets too) → **Pay clipper on Stellar
-testnet** → open the explorer links in the receipt.
-
-On first use the app generates throwaway **testnet** brand + clipper accounts,
-funds them via Friendbot, and stores the keys in `.clippay-accounts.json`
-(gitignored, mode 0600). No real funds, no mainnet, ever.
+1. **Generate ZK proof** (clipper panel, private metrics) → proof created.
+2. **Submit proof to brand** → **PASS**, payout 3.472, nullifier shown.
+   Exact metrics never reach the brand panel.
+3. **Replay same proof** → `FAIL — REPLAYED_NULLIFIER`.
+4. **Tamper payout & submit** → `FAIL — INVALID_PROOF`.
+5. Try the **Below minimum** / **US% too low** presets → proof generation
+   itself fails; a rule-breaking clip has nothing submittable.
+6. **Pay clipper on Stellar testnet** → claimable balance created + claimed,
+   with stellar.expert explorer links.
 
 Other commands:
 
 ```bash
-npm test     # unit tests: payout calc, caps, gates, duplicates, anomalies
-npm run proof  # end-to-end testnet payout; writes PROOF.md with tx hashes
+npm test        # 15 tests: Sprint 1 engine (8) + ZK layer (7)
+npm run proof   # end-to-end: ZK prove → brand verify → testnet payout → PROOF.md
+npm run setup:zk  # regenerate zk/ artifacts from circuits/clipproof.circom (needs circom 2.1.9)
 ```
+
+On first use the app generates throwaway **testnet** brand + clipper accounts,
+funds them via Friendbot, and stores keys in `.clippay-accounts.json`
+(gitignored, mode 0600). No real funds, no mainnet, ever. A public demo can
+be deployed from the included `render.yaml` (binds `PORT`, no secrets/DB).
+
+## Testnet proof (landed, verifiable)
+
+`npm run proof` on 2026-12-24: ZK claim verified **PASS**, payout
+**3.472 testnet XLM** via claimable balance. Full detail in
+[PROOF.md](PROOF.md).
+
+- Create claimable balance (ledger 6425371):
+  [`e18b8e14…d9af5fa`](https://stellar.expert/explorer/testnet/tx/e18b8e144d8b43b7b923e6c3ededf22dbe3da85930b5cd1bc21a91010d9af5fa)
+- Clipper claim (ledger 6425372):
+  [`597d0c3a…457051`](https://stellar.expert/explorer/testnet/tx/597d0c3a911a626ea947e9a28c7d416deaa490826c91955352dd8b45fa457051)
+- Nullifier: `13893024036223939828007750609694518355288963360363152723383319066473430069119`
 
 ## How it works
 
 ```
-Brand rules ─┐
-             ├─► evaluateSubmission() ─► APPROVED ─► createClaimableBalance ─► clipper claims
-Clip + metrics┘        │                                  (evidence hash in memo)      │
-                       ├─► REJECTED (reason codes)                                     ▼
-                       └─► FLAGGED  (anomaly → manual review, no payout)          receipt
+Clipper (private metrics)                Brand (sees PASS + payout only)
+─────────────────────────                ───────────────────────────────
+views, US%, secret ─► Groth16 proof ───► verify vs published params
+                      + public signals   check nullifier unused
+                      (params, payout,   ─► createClaimableBalance ─► clipper claims
+                       nullifier)            evidence hash in memo        │
+                                                                          ▼
+                                                                       receipt
 ```
 
-- `src/clippay.js` — pure decision engine: eligibility gates with reason codes,
-  payout calculation with caps, duplicate detection (normalized-URL hash, so
-  tracking parameters can't evade it), anomaly flags (likes/views ratio,
-  view velocity), and a SHA-256 evidence hash over the decision inputs.
+- `circuits/clipproof.circom` — the claim circuit (733 constraints).
+  Private: `views, usBps, secret, remainder, capped`. Public: campaign
+  parameters, `payoutMilli`, `nullifier`. Range bounds on every input
+  prevent field-overflow tricks; capped and uncapped payout arithmetic are
+  both constrained exactly.
+- `zk/` — committed proving artifacts (`clipproof.wasm`,
+  `clipproof_final.zkey`, `verification_key.json`) so judges can prove and
+  verify with only `npm install`. Regenerate with `npm run setup:zk`.
+- `src/zk.js` — clipper-side `proveClaim()` and brand-side `verifyClaim()`
+  (also rejects proofs made against easier campaign parameters).
+- `src/clippay.js` — Sprint 1 decision engine for public-metadata gates
+  (hashtags/mention/window), duplicate detection, anomaly flags, payout math.
 - `src/stellar.js` — testnet accounts (Friendbot), claimable-balance payout:
-  clipper can claim immediately, brand can reclaim only after 7 days if
-  unclaimed. Submit failures are checked by tx hash before giving up, so a
-  network hiccup can't cause a double payout.
-- `src/server.js` + `public/` — zero-dependency Node server and dashboard.
-  Double-payout is blocked server-side (an evaluation can be paid once).
+  clipper claims immediately, brand can reclaim only after 7 days.
+  Ambiguous submit failures are checked by tx hash before giving up, so a
+  network hiccup can't double-pay.
+- `src/server.js` + `public/` — dashboard with separate clipper/brand
+  panels, nullifier registry, double-payout blocking.
 
 Payout amounts are campaign currency units paid 1:1 in testnet XLM for this
-demo (e.g. 992 views at $3.50/1,000 → 3.472 test XLM).
+demo (992 views at $3.50/1,000 → 3.472 test XLM).
 
 ## Honest scope / limitations
 
-- **Metrics are submitted/demo data.** There is no live TikTok/YouTube
-  verification yet; a production version would pull metrics from platform APIs
-  or signed analytics exports and re-check them at payout time.
-- Campaigns are seeded in code; there is no brand onboarding, auth, or
-  persistent database yet (state is in-memory per server run).
-- Testnet XLM only. A mainnet version would pay a stablecoin (e.g. USDC on
-  Stellar) and need real key custody (brand wallet signing, not server keys).
-- Anomaly flags are simple heuristics, meant to route to manual review,
-  not to prove fraud.
-
-## Testnet proof
-
-See [PROOF.md](PROOF.md) for funded testnet accounts and transaction hashes.
+- **The proof guarantees rule satisfaction and exact payout arithmetic for
+  the claimed metrics — not that the metrics are true.** Metrics are
+  submitted/demo data; there is no live TikTok/YouTube verification yet.
+  Production needs platform-signed analytics (API/OAuth exports or an
+  oracle attestation bound into the circuit as a public input).
+- **Demo trusted setup.** The Groth16 keys in `zk/` come from a
+  single-party ceremony (`scripts/setup-zk.sh`). Production requires a
+  multi-party ceremony or a universal-setup proof system.
+- In this demo the prover runs behind `/api/prove` for judge convenience;
+  the same wasm prover is designed to run in the clipper's browser so
+  private metrics never leave their device.
+- Nullifier registry and campaign state are in-memory per server run;
+  production would persist nullifiers (ideally on-chain) and add brand
+  onboarding/auth. Caption/hashtag/window gates are public-metadata checks
+  outside the circuit.
+- Testnet XLM only. Mainnet would pay a stablecoin (e.g. USDC on Stellar)
+  with brand-wallet signing instead of server-held demo keys.
+- Anomaly flags (Sprint 1 engine) are heuristics that route to manual
+  review, not proof of fraud.

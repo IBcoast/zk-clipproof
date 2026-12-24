@@ -1,39 +1,46 @@
-// End-to-end TESTNET proof: fund brand + clipper via Friendbot, evaluate a
-// demo clip, pay via claimable balance, claim it, write PROOF.md (no secrets).
+// End-to-end TESTNET proof: clipper generates a ZK proof of views/US share,
+// brand verifies it (seeing only PASS + payout + nullifier), payout lands via
+// Stellar claimable balance + claim. Writes PROOF.md (no secrets).
 import { writeFileSync } from "node:fs";
-import { seedCampaigns, evaluateSubmission } from "../src/clippay.js";
+import { seedCampaigns, sha256 } from "../src/clippay.js";
+import { proveClaim, verifyClaim } from "../src/zk.js";
 import { loadAccounts, ensureFunded, payoutClaimable, explorerAccount } from "../src/stellar.js";
 
 const campaign = seedCampaigns()[0];
-const posted = Date.now() - 20 * 60000;
-const submission = {
-  clipUrl: `https://www.tiktok.com/@clipvault5029/video/${Date.now()}`,
-  caption: "She can fly… #CloudGirl @vivakidsfilms",
-  views: 992, likes: 60, usViewPercent: 55,
-  postedAt: new Date(posted).toISOString(),
-  submittedAt: new Date(posted + 10 * 60000).toISOString(),
-};
-const result = evaluateSubmission(campaign, submission);
-console.log("Decision:", result.status, "payout:", result.payout.amount, "evidence:", result.evidenceHash);
-if (result.status !== "APPROVED") { console.error(result.reasons); process.exit(1); }
+const demo = { views: 992, usViewPercent: 55 }; // private demo metrics
+const clipUrl = `https://www.tiktok.com/@clipvault5029/video/${Date.now()}`;
 
+const { proof, publicSignals, payoutMilli, nullifier } =
+  await proveClaim(campaign, { clipUrl, ...demo, secret: "123456789" });
+const v = await verifyClaim(campaign, proof, publicSignals);
+console.log("ZK verify:", v.valid, "payout:", v.payoutAmount, "nullifier:", nullifier);
+if (!v.valid) { console.error("Proof did not verify:", v); process.exit(1); }
+
+const evidenceHash = sha256(JSON.stringify({ campaignId: campaign.id, nullifier, payoutMilli }));
 const { brand, clipper } = loadAccounts();
 console.log(await ensureFunded(brand, "brand"));
 console.log(await ensureFunded(clipper, "clipper"));
 
 const receipt = await payoutClaimable({
-  brand, clipper, amountXlm: result.payout.amount, evidenceHash: result.evidenceHash,
+  brand, clipper, amountXlm: v.payoutAmount, evidenceHash,
 });
 console.log(JSON.stringify(receipt, null, 2));
 
-writeFileSync(new URL("../PROOF.md", import.meta.url), `# ClipPay Orbit — Stellar testnet proof
+writeFileSync(new URL("../PROOF.md", import.meta.url), `# ZK ClipProof — Stellar testnet proof
 
 Generated ${new Date().toISOString()} by \`npm run proof\`. Testnet only; no real funds.
 Metrics below are demo/submitted data, not live TikTok verification.
 
-- Campaign: ${campaign.title} ($${campaign.ratePer1000}/1,000 views, min ${campaign.minViews} views, max $${campaign.maxPayout})
-- Demo clip: ${submission.views} views, ${submission.likes} likes, ${submission.usViewPercent}% US views → **${result.status}**, payout **${receipt.amount} testnet XLM** (1 campaign unit = 1 test XLM in this demo)
-- Evidence hash (bound in both transaction memos): \`${receipt.evidenceHash}\`
+## ZK claim
+
+- Campaign: ${campaign.title} ($${campaign.ratePer1000}/1,000 views, min ${campaign.minViews} views, ≥${campaign.minUsViewPercent}% US views, max $${campaign.maxPayout})
+- Clipper privately proved (Groth16/BN254, circuit \`circuits/clipproof.circom\`): views ≥ ${campaign.minViews}, US share ≥ ${campaign.minUsViewPercent}%, payout exactly computed and capped — without revealing exact metrics.
+- Brand verification: **PASS**, payout **${receipt.amount} testnet XLM** (1 campaign unit = 1 test XLM in this demo)
+- Anti-replay nullifier: \`${nullifier}\`
+- Evidence hash (sha256 of campaign + nullifier + payout, bound in both tx memos): \`${receipt.evidenceHash}\`
+
+## Stellar payout
+
 - Brand account: [${receipt.brand}](${explorerAccount(receipt.brand)})
 - Clipper account: [${receipt.clipper}](${explorerAccount(receipt.clipper)})
 - Claimable balance ID: \`${receipt.claimableBalanceId}\`
@@ -41,3 +48,4 @@ Metrics below are demo/submitted data, not live TikTok verification.
 - Clipper claim tx (ledger ${receipt.claimLedger}): [${receipt.claimTxHash}](${receipt.claimExplorer})
 `);
 console.log("Wrote PROOF.md");
+process.exit(0); // snarkjs worker threads would otherwise keep the process alive

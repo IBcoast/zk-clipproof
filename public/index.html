@@ -1,32 +1,42 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ClipPay Orbit — clipper payouts on Stellar</title><link rel="stylesheet" href="style.css"></head>
+<title>ZK ClipProof — prove views, hide metrics, get paid on Stellar</title><link rel="stylesheet" href="style.css"></head>
 <body>
-<header><h1>🎬 ClipPay Orbit</h1><p>Brands fund clipping campaigns. An agent checks every clip against the rules and pays clippers on <b>Stellar testnet</b> — with an auditable receipt for every payout.</p>
-<p class="note">Demo data: metrics are submitted by the clipper, not pulled live from TikTok. Testnet XLM only, no real funds.</p></header>
+<header><h1>🎬 ZK ClipProof</h1>
+<p>Clippers prove a clip met the campaign rules — <b>views, US-view share, correct payout</b> — with a
+zero-knowledge proof, <b>without revealing exact metrics or their handle</b>. The brand sees only
+<b>PASS/FAIL + payout + anti-replay nullifier</b>, then pays on <b>Stellar testnet</b>.</p>
+<p class="note">Demo scope: metrics are submitted/demo data (no live TikTok verification yet), so the proof
+guarantees the claimed metrics satisfy the rules and the payout math is exact — not that the metrics are true.
+Testnet XLM only, no real funds.</p></header>
 
 <main>
-<section><h2>1 · Campaign</h2><select id="campaign"></select><div id="rules" class="card"></div>
+<section><h2>1 · Campaign (brand publishes rules)</h2><select id="campaign"></select><div id="rules" class="card"></div>
 <div id="accounts" class="card muted">Loading testnet accounts…</div></section>
 
-<section><h2>2 · Submit a clip</h2>
+<section><h2>2 · Clipper (private — brand never sees this)</h2>
 <label>Clip URL <input id="clipUrl" value="https://www.tiktok.com/@clipvault5029/video/7000000000000000001"></label>
-<label>Caption <input id="caption" value="She can fly… #CloudGirl @vivakidsfilms"></label>
 <div class="grid">
-<label>Views <input id="views" type="number" value="992"></label>
-<label>Likes <input id="likes" type="number" value="60"></label>
-<label>US views % <input id="us" type="number" value="55"></label>
-<label>Posted (minutes ago) <input id="postedAgo" type="number" value="20"></label>
-<label>Submitted (minutes after posting) <input id="submitAfter" type="number" value="10"></label>
+<label>Views (private) <input id="views" type="number" value="992"></label>
+<label>US views % (private) <input id="us" type="number" value="55"></label>
+<label>Clipper secret <input id="secret" value="123456789"></label>
 </div>
 <div class="row">
-<button id="evaluate">Evaluate clip</button>
-<button class="ghost" data-preset="reject">Try a rejection</button>
-<button class="ghost" data-preset="flag">Try an anomaly flag</button>
-<button class="ghost" data-preset="big">Try a capped payout</button>
-</div></section>
+<button id="prove">Generate ZK proof</button>
+<button class="ghost" data-preset="below">Below minimum</button>
+<button class="ghost" data-preset="lowus">US% too low</button>
+<button class="ghost" data-preset="big">Capped payout</button>
+<button class="ghost" data-preset="valid">Reset valid clip</button>
+</div>
+<div id="proofBox" class="card muted">No proof yet. A clip that breaks the rules cannot even generate one.</div></section>
 
-<section><h2>3 · Agent decision</h2><div id="decision" class="card muted">No evaluation yet.</div>
+<section><h2>3 · Brand (sees only proof, PASS/FAIL, payout, nullifier)</h2>
+<div class="row">
+<button id="claim" disabled>Submit proof to brand</button>
+<button class="ghost" id="replay" disabled>Replay same proof</button>
+<button class="ghost" id="tamper" disabled>Tamper payout &amp; submit</button>
+</div>
+<div id="decision" class="card muted">No claim submitted yet.</div>
 <button id="pay" disabled>Pay clipper on Stellar testnet</button></section>
 
 <section><h2>4 · Receipt</h2><div id="receipt" class="card muted">Payout receipt will appear here.</div></section>
