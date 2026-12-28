@@ -13,17 +13,27 @@ const seenByCampaign = new Map(campaigns.map(c => [c.id, new Set()]));
 const evaluations = new Map(); // legacy Sprint 1 flow
 const claims = new Map(); // claimId -> {campaign, nullifier, payoutAmount, evidenceHash, paid, receipt}
 const usedNullifiers = new Set(); // anti-replay registry (in-memory demo)
-let accounts = null, accountInfo = null;
+let accounts = null, accountInfo = null, accountsPromise = null;
 
 async function getAccounts() {
-  if (!accounts) {
-    accounts = loadAccounts();
-    accountInfo = [
-      await ensureFunded(accounts.brand, "brand"),
-      await ensureFunded(accounts.clipper, "clipper"),
-    ].map(a => ({ ...a, explorer: explorerAccount(a.publicKey) }));
+  if (accountInfo) return accounts;
+  if (!accountsPromise) {
+    accountsPromise = (async () => {
+      try {
+        accounts = loadAccounts();
+        accountInfo = [
+          await ensureFunded(accounts.brand, "brand"),
+          await ensureFunded(accounts.clipper, "clipper"),
+        ].map(a => ({ ...a, explorer: explorerAccount(a.publicKey) }));
+        return accounts;
+      } catch (e) {
+        accountsPromise = null;
+        accountInfo = null;
+        throw e;
+      }
+    })();
   }
-  return accounts;
+  return accountsPromise;
 }
 
 const send = (res, code, body, type = "application/json") => {
