@@ -5,9 +5,20 @@ async function load() {
   campaigns = (await (await fetch("/api/campaigns")).json()).campaigns;
   $("campaign").innerHTML = campaigns.map(c => `<option value="${c.id}">${c.title} — ${c.brand}</option>`).join("");
   showRules();
-  const { accounts } = await (await fetch("/api/accounts")).json();
-  $("accounts").innerHTML = accounts.map(a =>
-    `${a.label}: <a href="${a.explorer}" target="_blank">${a.publicKey}</a> · ${a.balance.toLocaleString()} test XLM`).join("<br>");
+  for (let i = 0; i < 3; i++) {
+    try {
+      const r = await fetch("/api/accounts");
+      if (!r.ok) throw new Error("accounts " + r.status);
+      const { accounts } = await r.json();
+      if (!accounts?.length) throw new Error("accounts empty");
+      $("accounts").innerHTML = accounts.map(a =>
+        `${a.label}: <a href="${a.explorer}" target="_blank">${a.publicKey}</a> · ${a.balance.toLocaleString()} test XLM`).join("<br>");
+      break;
+    } catch {
+      if (i == 2) $("accounts").textContent = "Testnet accounts are waking up — refresh in a few seconds.";
+      else await new Promise(resolve => setTimeout(resolve, 2000));
+    }
+  }
 }
 function campaign() { return campaigns.find(c => c.id === $("campaign").value); }
 function showRules() {
