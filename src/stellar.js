@@ -36,7 +36,7 @@ export async function ensureFunded(kp, label) {
     const xlm = Number(acct.balances.find(b => b.asset_type === "native")?.balance || 0);
     if (xlm > 100) return { label, publicKey: kp.publicKey(), balance: xlm, funded: false };
   } catch (e) { if (e?.response?.status !== 404) throw e; }
-  const res = await fetch(`${FRIENDBOT}?addr=${kp.publicKey()}`);
+  const res = await fetch(`${FRIENDBOT}?addr=${kp.publicKey()}`, { signal: AbortSignal.timeout(20000) });
   if (!res.ok) throw new Error(`Friendbot failed for ${label}: HTTP ${res.status}`);
   await res.json().catch(() => ({}));
   const acct = await server.loadAccount(kp.publicKey());
