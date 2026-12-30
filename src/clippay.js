@@ -132,7 +132,7 @@ export const seedCampaigns = () => {
     id: "cloud-girl-clipping",
     brand: "Viva Kids Films (demo)",
     title: "Cloud Girl Movie Clipping",
-    ratePer1000: 3.5, minViews: 715, maxPayout: 500,
+    ratePer1000: 5, minViews: 1000, maxPayout: 750,
     minUsViewPercent: 40,
     requiredHashtags: ["#CloudGirl"], requiredMention: "@vivakidsfilms",
     submitWithinMinutes: 30,

@@ -7,7 +7,7 @@ import { proveClaim, verifyClaim } from "../src/zk.js";
 import { loadAccounts, ensureFunded, payoutClaimable, explorerAccount } from "../src/stellar.js";
 
 const campaign = seedCampaigns()[0];
-const demo = { views: 992, usViewPercent: 55 }; // private demo metrics
+const demo = { views: 1691, usViewPercent: 55 }; // private demo metrics
 const clipUrl = `https://www.tiktok.com/@clipvault5029/video/${Date.now()}`;
 
 const { proof, publicSignals, payoutMilli, nullifier } =

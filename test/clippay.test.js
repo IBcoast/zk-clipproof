@@ -8,7 +8,7 @@ const good = (over = {}) => {
   return {
     clipUrl: "https://www.tiktok.com/@clipvault5029/video/111",
     caption: "She can fly #CloudGirl @vivakidsfilms",
-    views: 992, likes: 60, usViewPercent: 55,
+    views: 1691, likes: 100, usViewPercent: 55,
     postedAt: new Date(posted).toISOString(),
     submittedAt: new Date(posted + 10 * 60000).toISOString(),
     ...over,
@@ -19,16 +19,16 @@ const codes = (r) => r.reasons.map(x => x.code);
 test("approves a clip that passes every gate, payout = views/1000 * rate", () => {
   const r = evaluateSubmission(campaign, good());
   assert.equal(r.status, "APPROVED");
-  assert.equal(r.payout.amount, 3.472); // 992/1000 * 3.5
+  assert.equal(r.payout.amount, 8.455); // 1691/1000 * 5
   assert.match(r.evidenceHash, /^[0-9a-f]{64}$/);
 });
 
 test("payout is capped at campaign max", () => {
-  assert.deepEqual(calculatePayout(campaign, 900000), { raw: 3150, amount: 500, capApplied: true });
+  assert.deepEqual(calculatePayout(campaign, 900000), { raw: 4500, amount: 750, capApplied: true });
   const r = evaluateSubmission(campaign, good({ views: 900000, likes: 40000,
     postedAt: new Date(Date.now() - 600 * 60000).toISOString(),
     submittedAt: new Date(Date.now() - 585 * 60000).toISOString() }));
-  assert.equal(r.status, "APPROVED"); assert.equal(r.payout.amount, 500);
+  assert.equal(r.status, "APPROVED"); assert.equal(r.payout.amount, 750);
 });
 
 test("rejects below minimum views and low US share", () => {

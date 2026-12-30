@@ -35,7 +35,7 @@ document.querySelectorAll("[data-preset]").forEach(b => b.onclick = () => {
   if (p === "below") { $("views").value = 300; $("us").value = 55; }
   if (p === "lowus") { $("views").value = 5000; $("us").value = 20; }
   if (p === "big") { $("views").value = 900000; $("us").value = 70; }
-  if (p === "valid") { $("views").value = 992; $("us").value = 55; }
+  if (p === "valid") { $("views").value = 1691; $("us").value = 55; }
 });
 
 const short = (s) => String(s).slice(0, 18) + "…";
@@ -83,7 +83,7 @@ $("replay").onclick = () => current && submitClaim(current.proof, current.public
 $("tamper").onclick = () => {
   if (!current) return;
   const signals = [...current.publicSignals];
-  signals[6] = "500000"; // try to inflate payout to the cap
+  signals[6] = "750000"; // try to inflate payout to the cap
   submitClaim(current.proof, signals, "Tampered claim");
 };
 

@@ -11,22 +11,35 @@ guarantees the claimed metrics satisfy the rules and the payout math is exact �
 Testnet XLM only, no real funds.</p></header>
 
 <main>
+<section><h2>▶ Judge quickstart (60 seconds)</h2>
+<div class="card">
+<b>Pass path:</b> the valid clip is preloaded (1,691 private views, 55% US) →
+<b>Generate ZK proof</b> → <b>Submit proof to brand</b> (PASS, payout 8.455) →
+<b>Pay clipper on Stellar testnet</b> for a live receipt.<br>
+<b>Fail paths:</b> <b>✗ Below minimum</b> or <b>✗ US% too low</b> presets cannot even generate a proof;
+after a PASS, <b>Replay same proof</b> and <b>Tamper payout</b> both FAIL.<br>
+<b>Landed proof (Stellar testnet):</b>
+<a href="https://stellar.expert/explorer/testnet/tx/39e673de3ab919831e47202c5444f42bbcf9156451e51f11faa12b52fb3b572b" target="_blank" rel="noopener">create claimable balance tx</a> ·
+<a href="https://stellar.expert/explorer/testnet/tx/b964aac6f84d6a8f98e1dd49661ef8eed2c98497c9193632dae87561a8e7fb33" target="_blank" rel="noopener">clipper claim tx</a> ·
+<a href="https://github.com/IBcoast/zk-clipproof" target="_blank" rel="noopener">public repo</a>
+</div></section>
+
 <section><h2>1 · Campaign (brand publishes rules)</h2><select id="campaign"></select><div id="rules" class="card"></div>
 <div id="accounts" class="card muted">Loading testnet accounts…</div></section>
 
 <section><h2>2 · Clipper (private — brand never sees this)</h2>
 <label>Clip URL <input id="clipUrl" value="https://www.tiktok.com/@clipvault5029/video/7000000000000000001"></label>
 <div class="grid">
-<label>Views (private) <input id="views" type="number" value="992"></label>
+<label>Views (private) <input id="views" type="number" value="1691"></label>
 <label>US views % (private) <input id="us" type="number" value="55"></label>
 <label>Clipper secret <input id="secret" value="123456789"></label>
 </div>
 <div class="row">
 <button id="prove">Generate ZK proof</button>
-<button class="ghost" data-preset="below">Below minimum</button>
-<button class="ghost" data-preset="lowus">US% too low</button>
-<button class="ghost" data-preset="big">Capped payout</button>
-<button class="ghost" data-preset="valid">Reset valid clip</button>
+<button class="ghost" data-preset="below">✗ Below minimum (fails)</button>
+<button class="ghost" data-preset="lowus">✗ US% too low (fails)</button>
+<button class="ghost" data-preset="big">Capped payout ($750)</button>
+<button class="ghost" data-preset="valid">✓ Valid clip (passes)</button>
 </div>
 <div id="proofBox" class="card muted">No proof yet. A clip that breaks the rules cannot even generate one.</div></section>
 

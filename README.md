@@ -24,7 +24,7 @@ ZK ClipProof fixes the trust gap with a zero-knowledge proof:
   **Stellar claimable balance** with the evidence hash bound in the
   transaction memo — an auditable on-chain receipt.
 
-Built for **Stellar Hacks: Full Orbit** (deadline Dec 29, 2026). Testnet only.
+Built for **Stellar Hacks: Full Orbit** (deadline extended to Jan 1, 2027, 18:00 WAT). Testnet only.
 
 **Live demo:** https://zk-clipproof.onrender.com (free tier — first load after idle can take ~50s to wake)
 
@@ -35,8 +35,8 @@ npm install && npm start
 # → http://localhost:4173
 ```
 
-1. **Generate ZK proof** (clipper panel, private metrics) → proof created.
-2. **Submit proof to brand** → **PASS**, payout 3.472, nullifier shown.
+1. Valid clip is preloaded (1,691 private views, 55% US; $5.00/1K, 1,000-view min, $750 cap, ≥40% US). **Generate ZK proof** → proof created.
+2. **Submit proof to brand** → **PASS**, payout 8.455, nullifier shown.
    Exact metrics never reach the brand panel.
 3. **Replay same proof** → `FAIL — REPLAYED_NULLIFIER`.
 4. **Tamper payout & submit** → `FAIL — INVALID_PROOF`.
@@ -60,15 +60,15 @@ be deployed from the included `render.yaml` (binds `PORT`, no secrets/DB).
 
 ## Testnet proof (landed, verifiable)
 
-`npm run proof` on 2026-12-24: ZK claim verified **PASS**, payout
-**3.472 testnet XLM** via claimable balance. Full detail in
+`npm run proof` on 2026-12-30: ZK claim verified **PASS**, payout
+**8.455 testnet XLM** via claimable balance. Full detail in
 [PROOF.md](PROOF.md).
 
-- Create claimable balance (ledger 6425371):
-  [`e18b8e14…d9af5fa`](https://stellar.expert/explorer/testnet/tx/e18b8e144d8b43b7b923e6c3ededf22dbe3da85930b5cd1bc21a91010d9af5fa)
-- Clipper claim (ledger 6425372):
-  [`597d0c3a…457051`](https://stellar.expert/explorer/testnet/tx/597d0c3a911a626ea947e9a28c7d416deaa490826c91955352dd8b45fa457051)
-- Nullifier: `13893024036223939828007750609694518355288963360363152723383319066473430069119`
+- Create claimable balance (ledger 6525482):
+  [`39e673de…3b572b`](https://stellar.expert/explorer/testnet/tx/39e673de3ab919831e47202c5444f42bbcf9156451e51f11faa12b52fb3b572b)
+- Clipper claim (ledger 6525483):
+  [`b964aac6…fb33`](https://stellar.expert/explorer/testnet/tx/b964aac6f84d6a8f98e1dd49661ef8eed2c98497c9193632dae87561a8e7fb33)
+- Nullifier: `1236434452090675302910590633194434229946251191296243857704120477994904152079`
 
 ## How it works
 
@@ -103,7 +103,7 @@ views, US%, secret ─► Groth16 proof ───► verify vs published params
   panels, nullifier registry, double-payout blocking.
 
 Payout amounts are campaign currency units paid 1:1 in testnet XLM for this
-demo (992 views at $3.50/1,000 → 3.472 test XLM).
+demo (1,691 views at $5.00/1,000 → 8.455 test XLM).
 
 ## Honest scope / limitations
 
