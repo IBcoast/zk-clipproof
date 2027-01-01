@@ -5,7 +5,9 @@
 
 **Prove your clip earned it. Reveal nothing else. Get paid on Stellar.**
 
-![ZK ClipProof dashboard: judge quickstart, campaign rules, private clipper panel, brand PASS panel](docs/screenshot.png)
+![ZK ClipProof dashboard illustration: judge quickstart, campaign rules, private clipper panel, brand PASS panel](docs/screenshot.png)
+
+*Dashboard illustration rendered from the demo UI.*
 
 Clipping campaigns pay creators per 1,000 views — one live campaign we
 participate in had 186 approved clips, 12.9M views and over $10,000 paid out
@@ -22,9 +24,13 @@ ZK ClipProof fixes the trust gap with a zero-knowledge proof:
   exactly `floor(views × rate / 1000)`, capped at the campaign max* —
   without revealing exact views, US share, or handle.
 - The proof carries an **anti-replay nullifier**
-  `Poseidon(secret, campaignId, clipHash)`, so the same clip can never be
-  claimed twice, yet claims stay unlinkable to the clipper's identity.
-- The **brand** sees only **PASS/FAIL + payout + nullifier**, verifies the
+  `Poseidon(secret, campaignId, clipHash)`. The demo server also tracks
+  used clip hashes per campaign, so replaying a proof — or re-proving the
+  same clip with a different secret — is blocked within a server run
+  (registries are in-memory; production would persist them, ideally
+  on-chain).
+- The **brand** sees **PASS/FAIL + payout + nullifier + clip hash**
+  (public signals), verifies the
   proof against its published campaign parameters, and pays through a
   **Stellar claimable balance** with the evidence hash bound in the
   transaction memo — an auditable on-chain receipt.
@@ -48,7 +54,8 @@ npm install && npm start
 
 1. Valid clip is preloaded (1,691 private views, 55% US; $5.00/1K, 1,000-view min, $750 cap, ≥40% US). **Generate ZK proof** → proof created.
 2. **Submit proof to brand** → **PASS**, payout 8.455, nullifier shown.
-   Exact metrics never reach the brand panel.
+   Exact metrics are not sent to the brand panel (an exact uncapped
+   payout can still imply views at a known rate — see limitations).
 3. **Replay same proof** → `FAIL — REPLAYED_NULLIFIER`.
 4. **Tamper payout & submit** → `FAIL — INVALID_PROOF`.
 5. Try the **Below minimum** / **US% too low** presets → proof generation
@@ -59,7 +66,7 @@ npm install && npm start
 Other commands:
 
 ```bash
-npm test        # 15 tests: Sprint 1 engine (8) + ZK layer (7)
+npm test        # 18 tests: Sprint 1 engine (8) + ZK layer (10)
 npm run proof   # end-to-end: ZK prove → brand verify → testnet payout → PROOF.md
 npm run setup:zk  # regenerate zk/ artifacts from circuits/clipproof.circom (needs circom 2.1.9)
 ```
@@ -129,10 +136,15 @@ demo (1,691 views at $5.00/1,000 → 8.455 test XLM).
 - In this demo the prover runs behind `/api/prove` for judge convenience;
   the same wasm prover is designed to run in the clipper's browser so
   private metrics never leave their device.
-- Nullifier registry and campaign state are in-memory per server run;
-  production would persist nullifiers (ideally on-chain) and add brand
-  onboarding/auth. Caption/hashtag/window gates are public-metadata checks
-  outside the circuit.
+- Nullifier/clip-hash registries and campaign state are in-memory per
+  server run and reset on restart; production would persist them
+  (ideally on-chain) and add brand onboarding/auth. Caption/hashtag/
+  window gates are public-metadata checks outside the circuit.
+- **Payout privacy is partial:** at a known rate, an exact uncapped
+  payout implies exact views (8.455 ÷ $5/1K = 1,691), and the public
+  `clipHash` is derived from the clip URL, so it is guessable for a
+  known clip. Production could bucket/round payouts and use a salted
+  clip commitment.
 - Testnet XLM only. Mainnet would pay a stablecoin (e.g. USDC on Stellar)
   with brand-wallet signing instead of server-held demo keys.
 - Anomaly flags (Sprint 1 engine) are heuristics that route to manual

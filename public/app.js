@@ -1,5 +1,10 @@
 const $ = (id) => document.getElementById(id);
-let campaigns = [], current = null, claimId = null, clipSeq = 1;
+let campaigns = [], current = null, claimId = null;
+const randId = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b % 10).join("");
+const freshClip = () => { // unique per judge/load so the quickstart never hits another judge's replay block
+  $("clipUrl").value = `https://www.tiktok.com/@clipvault5029/video/7${randId()}${randId()}`;
+  $("secret").value = String(BigInt("0x" + Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, "0")).join("")));
+};
 
 async function load() {
   campaigns = (await (await fetch("/api/campaigns")).json()).campaigns;
@@ -31,7 +36,7 @@ $("campaign").onchange = showRules;
 
 document.querySelectorAll("[data-preset]").forEach(b => b.onclick = () => {
   const p = b.dataset.preset;
-  $("clipUrl").value = `https://www.tiktok.com/@clipvault5029/video/70000000000000000${++clipSeq}`;
+  freshClip();
   if (p === "below") { $("views").value = 300; $("us").value = 55; }
   if (p === "lowus") { $("views").value = 5000; $("us").value = 20; }
   if (p === "big") { $("views").value = 900000; $("us").value = 70; }
@@ -41,7 +46,7 @@ document.querySelectorAll("[data-preset]").forEach(b => b.onclick = () => {
 const short = (s) => String(s).slice(0, 18) + "…";
 
 $("prove").onclick = async () => {
-  $("proofBox").textContent = "Generating Groth16 proof (private metrics stay on clipper side)…";
+  $("proofBox").textContent = "Generating Groth16 proof (demo prover is server-side; production proves in-browser)…";
   const res = await fetch("/api/prove", { method: "POST", headers: { "content-type": "application/json" },
     body: JSON.stringify({ campaignId: $("campaign").value, clipUrl: $("clipUrl").value,
       views: Number($("views").value), usViewPercent: Number($("us").value), secret: $("secret").value }) });
@@ -74,7 +79,7 @@ async function submitClaim(proof, publicSignals, label) {
     <p>${r.message}</p>
     <p>Payout: <b>${r.payoutAmount}</b> (paid 1:1 in testnet XLM for this demo)</p>
     <p>Nullifier: <code>${short(r.nullifier)}</code> · Evidence hash: <code>${short(r.evidenceHash)}</code></p>
-    <p class="muted">Brand learned nothing about exact views, US share, or handle.</p>`;
+    <p class="muted">Exact views/US share/handle were not sent to the brand (note: an exact uncapped payout can imply views at a known rate).</p>`;
   $("pay").disabled = false;
   $("receipt").textContent = "Payout receipt will appear here.";
 }
@@ -100,4 +105,5 @@ $("pay").onclick = async () => {
     <p>Claim tx: <a href="${x.claimExplorer}" target="_blank">${x.claimTxHash}</a> (ledger ${x.claimLedger})</p>
     <p>Evidence hash (bound to nullifier + payout) in both tx memos: <code>${x.evidenceHash}</code></p>`;
 };
+freshClip();
 load();

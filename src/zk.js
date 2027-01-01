@@ -50,6 +50,13 @@ export async function computeNullifier(secret, campaign, clipUrl) {
 export async function proveClaim(campaign, { clipUrl, views, usViewPercent, secret }) {
   const chf = clipHashField(clipUrl);
   if (!chf) throw new Error("INVALID_URL: clip URL is missing or not a valid http(s) URL");
+  const v = Number(views), us = Number(usViewPercent);
+  if (!Number.isInteger(v) || v < 0)
+    throw new Error("INVALID_INPUT: views must be a non-negative whole number");
+  if (!Number.isFinite(us) || us < 0 || us > 100)
+    throw new Error("INVALID_INPUT: US view percent must be between 0 and 100");
+  if (secret !== undefined && secret !== null && secret !== "" && !/^\d+$/.test(String(secret)))
+    throw new Error("INVALID_INPUT: secret must be a non-negative whole number");
   const sec = secret ? String(secret) : randomSecret();
   const payout = calculatePayout(campaign, views);
   const payoutMilli = Math.round(payout.amount * 1000);
@@ -61,8 +68,8 @@ export async function proveClaim(campaign, { clipUrl, views, usViewPercent, secr
     clipHash: chf,
     payoutMilli: String(payoutMilli),
     nullifier: await computeNullifier(sec, campaign, clipUrl),
-    views: String(Math.floor(Number(views))),
-    usBps: String(Math.round(Number(usViewPercent) * 100)),
+    views: String(v),
+    usBps: String(Math.floor(us * 100 + 1e-9)), // floor: 39.996% must not round up to a 40% gate
     secret: sec,
     remainder: String(capped ? 0 : gross - payoutMilli * 1000),
     capped: String(capped),

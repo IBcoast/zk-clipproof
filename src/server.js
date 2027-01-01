@@ -10,9 +10,9 @@ import { loadAccounts, ensureFunded, payoutClaimable, explorerAccount } from "./
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const campaigns = seedCampaigns();
 const seenByCampaign = new Map(campaigns.map(c => [c.id, new Set()]));
-const evaluations = new Map(); // legacy Sprint 1 flow
 const claims = new Map(); // claimId -> {campaign, nullifier, payoutAmount, evidenceHash, paid, receipt}
 const usedNullifiers = new Set(); // anti-replay registry (in-memory demo)
+const usedClipHashes = new Set(); // campaignId:clipHash — same clip, new secret still blocked (in-memory)
 let accounts = null, accountInfo = null, accountsPromise = null;
 
 async function getAccounts() {
@@ -81,7 +81,13 @@ export const server = createServer(async (req, res) => {
         return send(res, 409, { status: "FAIL", reason: "REPLAYED_NULLIFIER",
           message: "This nullifier was already claimed; replay blocked", nullifier: v.nullifier });
       }
+      const clipKey = `${campaign.id}:${v.decoded.clipHash}`;
+      if (usedClipHashes.has(clipKey)) {
+        return send(res, 409, { status: "FAIL", reason: "DUPLICATE_CLIP",
+          message: "This clip was already claimed in this campaign; duplicate blocked", nullifier: v.nullifier });
+      }
       usedNullifiers.add(v.nullifier); // reserve before payout: one claim per clip
+      usedClipHashes.add(clipKey);
       const claimId = randomUUID();
       const evidenceHash = sha256(JSON.stringify({
         campaignId: campaign.id, nullifier: v.nullifier, payoutMilli: v.payoutMilli,
@@ -91,8 +97,9 @@ export const server = createServer(async (req, res) => {
         nullifier: v.nullifier, evidenceHash, message: v.message });
     }
     if (url.pathname === "/api/claims" && req.method === "GET") {
-      return send(res, 200, { claims: [...claims.entries()].map(([claimId, c]) => ({
-        claimId, campaignId: c.campaign.id, payoutAmount: c.payoutAmount,
+      // Claim IDs are payout capabilities — never list them.
+      return send(res, 200, { claims: [...claims.values()].map((c) => ({
+        campaignId: c.campaign.id, payoutAmount: c.payoutAmount,
         nullifier: c.nullifier, evidenceHash: c.evidenceHash, paid: c.paid,
         receipt: c.receipt || null,
       })) });
@@ -106,25 +113,17 @@ export const server = createServer(async (req, res) => {
       const seen = seenByCampaign.get(campaign.id);
       const result = evaluateSubmission(campaign, submission, seen);
       if (result.clipHash) seen.add(result.clipHash);
-      const id = randomUUID();
-      evaluations.set(id, { campaign, submission, result, paid: false });
-      return send(res, 200, { evaluationId: id, ...result });
+      // Read-only check: evaluations can never trigger a payout.
+      return send(res, 200, result);
     }
 
-    // ---- Payout on Stellar testnet (claim or legacy evaluation) ----
+    // ---- Payout on Stellar testnet (verified ZK claims only) ----
     if (url.pathname === "/api/payout" && req.method === "POST") {
-      const { claimId, evaluationId } = await readJson(req);
-      let record, amount, evidenceHash;
-      if (claimId) {
-        record = claims.get(claimId);
-        if (!record) return send(res, 404, { error: "claim not found; submit a verified proof first" });
-        amount = record.payoutAmount; evidenceHash = record.evidenceHash;
-      } else {
-        const ev = evaluations.get(evaluationId);
-        if (!ev) return send(res, 404, { error: "evaluation not found; evaluate first" });
-        if (ev.result.status !== "APPROVED") return send(res, 422, { error: `cannot pay a ${ev.result.status} submission` });
-        record = ev; amount = ev.result.payout.amount; evidenceHash = ev.result.evidenceHash;
-      }
+      const { claimId } = await readJson(req);
+      if (!claimId) return send(res, 422, { error: "claimId required; payouts need a verified ZK claim" });
+      const record = claims.get(claimId);
+      if (!record) return send(res, 404, { error: "claim not found; submit a verified proof first" });
+      const amount = record.payoutAmount, evidenceHash = record.evidenceHash;
       if (record.paid) return send(res, 409, { error: "already paid; duplicate payout blocked" });
       record.paid = true; // lock before submitting so a double-click cannot double-pay
       try {

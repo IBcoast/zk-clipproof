@@ -60,3 +60,27 @@ test("same clip + secret + campaign gives same nullifier (replay detectable)", a
   const other = await proveClaim(campaign, { clipUrl: clip(778), views: 1691, usViewPercent: 55, secret: "99" });
   assert.notEqual(a.nullifier, other.nullifier);
 });
+
+test("boundary: 39.996% US does not round up to the 40% gate", async () => {
+  await assert.rejects(
+    proveClaim(campaign, { clipUrl: clip(888), views: 5000, usViewPercent: 39.996, secret: "1" }),
+    /PROOF_GENERATION_FAILED/);
+});
+
+test("boundary: exactly 40% US and exactly minimum views pass", async () => {
+  const r = await proveClaim(campaign, { clipUrl: clip(889), views: 1000, usViewPercent: 40, secret: "1" });
+  assert.equal(r.payoutMilli, 5000);
+  assert.equal((await verifyClaim(campaign, r.proof, r.publicSignals)).valid, true);
+});
+
+test("invalid inputs fail clearly, not as proof failures", async () => {
+  await assert.rejects(
+    proveClaim(campaign, { clipUrl: clip(890), views: 1691.5, usViewPercent: 55, secret: "1" }),
+    /INVALID_INPUT: views/);
+  await assert.rejects(
+    proveClaim(campaign, { clipUrl: clip(891), views: 1691, usViewPercent: 101, secret: "1" }),
+    /INVALID_INPUT: US/);
+  await assert.rejects(
+    proveClaim(campaign, { clipUrl: clip(892), views: 1691, usViewPercent: 55, secret: "abc" }),
+    /INVALID_INPUT: secret/);
+});

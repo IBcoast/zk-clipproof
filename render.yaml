@@ -1,5 +1,5 @@
 # Deployment readiness for a public judge demo (Render free web service).
-# Not deployed yet — creating the service is a separate, approved step.
+# Live judge demo: https://zk-clipproof.onrender.com
 # The server binds process.env.PORT, generates throwaway testnet accounts on
 # first use, and needs no secrets or database.
 services:
