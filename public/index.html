@@ -28,6 +28,9 @@ after a PASS, <b>Replay same proof</b> and <b>Tamper payout</b> both FAIL.<br>
 <div id="accounts" class="card muted">Loading testnet accounts…</div></section>
 
 <section><h2>2 · Clipper (private — brand never sees this)</h2>
+<p class="note">Demo note: for judge convenience the demo prover runs server-side
+(<code>/api/prove</code>); in production the same wasm prover runs in the clipper's
+browser so private metrics never leave their device.</p>
 <label>Clip URL <input id="clipUrl" value="https://www.tiktok.com/@clipvault5029/video/7000000000000000001"></label>
 <div class="grid">
 <label>Views (private) <input id="views" type="number" value="1691"></label>

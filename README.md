@@ -1,6 +1,11 @@
 # ZK ClipProof 🎬🔐
 
+[![CI](https://github.com/IBcoast/zk-clipproof/actions/workflows/ci.yml/badge.svg)](https://github.com/IBcoast/zk-clipproof/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 **Prove your clip earned it. Reveal nothing else. Get paid on Stellar.**
+
+![ZK ClipProof dashboard: judge quickstart, campaign rules, private clipper panel, brand PASS panel](docs/screenshot.png)
 
 Clipping campaigns pay creators per 1,000 views — one live campaign we
 participate in had 186 approved clips, 12.9M views and over $10,000 paid out
@@ -27,6 +32,12 @@ ZK ClipProof fixes the trust gap with a zero-knowledge proof:
 Built for **Stellar Hacks: Full Orbit** (deadline extended to Jan 1, 2027, 18:00 WAT). Testnet only.
 
 **Live demo:** https://zk-clipproof.onrender.com (free tier — first load after idle can take ~50s to wake)
+
+**Demo video:** https://youtu.be/JJkej3nS8hM — note: the video shows an
+earlier proof run with the campaign terms in effect when it was recorded;
+the current terms ($5.00/1,000 views, 1,000-view minimum, $750 cap,
+≥40% US) and current landed proof (8.455) are in this README, PROOF.md
+and the live demo.
 
 ## Judge quickstart (60 seconds)
 
